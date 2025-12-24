@@ -83,14 +83,13 @@
                     const shutdownDate = new Date(data.shutdownTime);
                     const now = new Date();
                     const minutesLeft = Math.round((shutdownDate - now) / 60000);
-                    shutdownText = `<div class="info">⏱️ Auto-shutdown in: ${minutesLeft} minutes</div>`;
+                    shutdownText = `<div class="info">Auto-shutdown in: ${minutesLeft} minutes</div>`;
                 }
                 
                 document.getElementById('status').className = `status ${statusClass}`;
                 document.getElementById('status').innerHTML = `
                     <div class="info"><strong>Status:</strong> ${statusText}</div>
                     <div class="info"><strong>Players Online:</strong> ${data.playerCount}</div>
-                    <div class="info"><strong>Server IP:</strong> ${data.publicIp}:25565</div>
                     ${shutdownText}
                 `;
             } catch (error) {
