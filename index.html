@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Minecraft Server Control</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .container {
+            background: #2d2d2d;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        h1 { color: #4CAF50; }
+        .status {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            background: #3d3d3d;
+        }
+        .status-running { border-left: 4px solid #4CAF50; }
+        .status-stopped { border-left: 4px solid #f44336; }
+        .status-starting { border-left: 4px solid #ff9800; }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:hover { background: #45a049; }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        .info { margin: 10px 0; }
+        .loading { color: #ff9800; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Minecraft Server Control</h1>
+        
+        <button id="refreshBtn" onclick="refreshStatus()">Refresh Status</button>
+        <button id="extendBtn" onclick="extendServer()">Extend Server for 1 Hour</button>
+        
+        <div id="status" class="status">
+            <div class="loading">Loading...</div>
+        </div>
+        
+        <div id="message" style="margin-top: 20px; color: #4CAF50;"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://5m1fn2fb9d.execute-api.us-east-1.amazonaws.com';
+        
+        async function refreshStatus() {
+            document.getElementById('refreshBtn').disabled = true;
+            document.getElementById('status').innerHTML = '<div class="loading">Loading...</div>';
+            
+            try {
+                const response = await fetch(`${API_URL}/status`);
+                const data = await response.json();
+                
+                let statusClass = 'status-stopped';
+                let statusText = data.status.toUpperCase();
+                
+                if (data.status === 'running') statusClass = 'status-running';
+                if (data.status === 'pending') statusClass = 'status-starting';
+                
+                let shutdownText = '';
+                if (data.shutdownTime) {
+                    const shutdownDate = new Date(data.shutdownTime);
+                    const now = new Date();
+                    const minutesLeft = Math.round((shutdownDate - now) / 60000);
+                    shutdownText = `<div class="info">⏱️ Auto-shutdown in: ${minutesLeft} minutes</div>`;
+                }
+                
+                document.getElementById('status').className = `status ${statusClass}`;
+                document.getElementById('status').innerHTML = `
+                    <div class="info"><strong>Status:</strong> ${statusText}</div>
+                    <div class="info"><strong>Players Online:</strong> ${data.playerCount}</div>
+                    <div class="info"><strong>Server IP:</strong> ${data.publicIp}:25565</div>
+                    ${shutdownText}
+                `;
+            } catch (error) {
+                document.getElementById('status').innerHTML = `<div style="color: #f44336;">Error: ${error.message}</div>`;
+            }
+            
+            document.getElementById('refreshBtn').disabled = false;
+        }
+        
+        async function extendServer() {
+            document.getElementById('extendBtn').disabled = true;
+            document.getElementById('message').textContent = 'Processing...';
+            
+            try {
+                const response = await fetch(`${API_URL}/extend`, { method: 'POST' });
+                const data = await response.json();
+                
+                document.getElementById('message').textContent = data.message;
+                setTimeout(() => refreshStatus(), 2000);
+            } catch (error) {
+                document.getElementById('message').style.color = '#f44336';
+                document.getElementById('message').textContent = error.message;
+            }
+            
+            document.getElementById('extendBtn').disabled = false;
+        }
+        
+        // Load status on page load
+        refreshStatus();
+    </script>
+</body>
+</html>
